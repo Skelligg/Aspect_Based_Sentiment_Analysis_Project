@@ -135,4 +135,25 @@ class AspectSentiment:
 * [SemEval ABSA](https://alt.qcri.org/semeval2016/task5/)
 
 ---
-
+```
+project/
+├── README.md
+├── requirements.txt
+├── doc/
+│ └── report.pdf            # Unit tests
+├── notebooks/
+│ ├── exploration.ipynb     # Data exploration
+│ └── comparison.ipynb      # Model comparison
+├── data/
+│ ├── test_samples.json
+│ └── evaluation_data.json (optional)
+├── src/
+│ ├── __init__.py
+│ ├── base.py               # Base classes and interfaces
+│ ├── lexicon_absa.py       # Implementation 1
+│ ├── transformer_absa.py   # Implementation 2
+│ ├── llm_absa.py           # Implementation 3
+│ └── utils.py              # Helper functions
+└── tests/
+└── test_absa.py            # Unit tests
+```

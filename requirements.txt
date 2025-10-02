@@ -5,3 +5,21 @@ matplotlib==3.10.6
 seaborn==0.13.2
 scikit-learn==1.7.2
 tensorflow==2.20.0
+# NLP
+spacy==3.7.4
+# python -m spacy download en_core_web_sm
+vaderSentiment==3.3.2
+nltk==3.9.1
+
+# Transformers
+transformers==4.45.2
+torch==2.4.1
+datasets==3.0.1
+
+# LLM Integration
+ollama==0.3.3
+
+# Utilities
+tqdm==4.66.5
+requests==2.32.3
+pytest==8.3.3

@@ -6,9 +6,8 @@ seaborn==0.13.2
 scikit-learn==1.7.2
 tensorflow==2.20.0
 # NLP
-spacy==3.7.4
+spacy==3.8.7
 # python -m spacy download en_core_web_sm
-vaderSentiment==3.3.2
 nltk==3.9.1
 
 # Transformers

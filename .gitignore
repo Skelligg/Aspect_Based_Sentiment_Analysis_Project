@@ -1,0 +1,119 @@
+# ================================================
+# Python
+# ================================================
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+# Usually contains build scripts
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+.coverage
+.tox/
+.nox/
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+*.log
+htmlcov/
+pytest_cache/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+# Jupyter cell output files
+*.nbconvert.ipynb
+
+# ================================================
+# IDEs and Editors
+# ================================================
+
+# PyCharm
+.idea/
+
+# VSCode
+.vscode/
+.history/
+*.code-workspace
+
+# Spyder
+.spyproject/
+
+# Rope
+.ropeproject
+
+# ================================================
+# OS-specific files
+# ================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ================================================
+# Project-specific ignores
+# ================================================
+
+# Local datasets
+data/
+*.csv
+*.tsv
+*.json
+*.xlsx
+
+# Model files / large binaries
+models/
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.ckpt
+
+# Logs and outputs
+logs/
+output/
+outputs/
+results/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak

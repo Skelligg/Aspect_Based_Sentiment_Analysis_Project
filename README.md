@@ -157,3 +157,6 @@ project/
 └── tests/
 └── test_absa.py            # Unit tests
 ```
+
+# Notes for implementation 1
+

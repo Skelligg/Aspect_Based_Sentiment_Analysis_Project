@@ -1,5 +1,7 @@
 from typing import List
+from dataclasses import dataclass
 
+@dataclass
 class AspectSentiment:
     """Data class for aspect-sentiment pairs"""
     aspect: str        # Aspect/feature mentioned

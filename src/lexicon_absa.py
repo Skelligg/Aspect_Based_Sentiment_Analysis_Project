@@ -1,5 +1,6 @@
 import spacy
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
+from nltk.corpus import stopwords
 from typing import List
 from src.base import ABSAAnalyzer, AspectSentiment
 from src.utils import expand_contractions
@@ -8,23 +9,54 @@ class LexiconABSA(ABSAAnalyzer):
     def __init__(self):
         self.nlp = spacy.load("en_core_web_sm")
         self.sid = SentimentIntensityAnalyzer()
+        # Load NLTK stopwords once
+        import nltk
+        nltk.download('stopwords', quiet=True)
+        self.stopwords = set(stopwords.words("english"))
+        self.articles = {"the", "a", "an"}
 
     def analyze(self, text: str) -> List[AspectSentiment]:
         text = expand_contractions(text)
-
-        # print("After expand_contractions:", text)
-
         doc = self.nlp(text)
         results: List[AspectSentiment] = []
-        aspect_scores = {}  # aspect_text -> list of sentiment scores
+        aspect_scores = {}
 
+        # Collect all noun chunks and named entities as potential aspect candidates
+        aspect_candidates = {}
+
+        # Add noun chunks
+        for chunk in doc.noun_chunks:
+            # Remove stopwords/articles
+            chunk_tokens = [t for t in chunk if t.text.lower() not in self.stopwords | self.articles]
+            if not chunk_tokens:
+                continue
+            # Remove leading adjectives
+            while chunk_tokens and chunk_tokens[0].dep_ == "amod":
+                chunk_tokens = chunk_tokens[1:]
+            if not chunk_tokens:
+                continue
+            clean_text = " ".join([t.text for t in chunk_tokens])
+            aspect_candidates[clean_text] = chunk
+
+        # Add named entities
+        for ent in doc.ents:
+            ent_tokens = [t for t in ent if t.text.lower() not in self.stopwords | self.articles]
+            if not ent_tokens:
+                continue
+            # Remove leading adjectives from entity if any
+            while ent_tokens and ent_tokens[0].dep_ == "amod":
+                ent_tokens = ent_tokens[1:]
+            clean_text = " ".join([t.text for t in ent_tokens])
+            if clean_text:
+                aspect_candidates[clean_text] = ent
+
+        # Map sentiment tokens to aspects
         for token in doc:
-            # Skip tokens with no sentiment
             val = self.sid.polarity_scores(token.lemma_)["compound"]
             if abs(val) < 0.05:
                 continue
 
-            # Handle negation
+            # Handle negations
             negated = any(
                 t.dep_ == "neg" or t.lower_ in {"not", "no", "never"}
                 for t in list(token.children) + list(token.lefts) + list(token.head.children)
@@ -32,7 +64,6 @@ class LexiconABSA(ABSAAnalyzer):
             if negated:
                 val = -val
 
-            # Find aspects related to this sentiment token
             aspects = []
 
             # adjectival modifier: "great pizza"
@@ -51,22 +82,34 @@ class LexiconABSA(ABSAAnalyzer):
                     if child.dep_ in ("nsubj", "nsubjpass") and child.pos_ == "NOUN":
                         aspects.append(child)
 
-            # fallback: nearby noun within 3 tokens
+            # fallback: nearest noun chunk
             if not aspects:
-                for noun in [t for t in doc if t.pos_ == "NOUN"]:
-                    if abs(noun.i - token.i) <= 3:
-                        aspects.append(noun)
+                for chunk in doc.noun_chunks:
+                    if abs(chunk.start - token.i) <= 5 or abs(chunk.end - token.i) <= 5:
+                        aspects.append(chunk.root)
 
-            # 4️⃣ Aggregate sentiment for each aspect
+            # Assign sentiment to each matching chunk/entity
             for aspect in aspects:
-                key = aspect.text.strip()
-                if key not in aspect_scores:
-                    aspect_scores[key] = []
-                aspect_scores[key].append(val)
+                chunk_text = None
+                for text_candidate, chunk_obj in aspect_candidates.items():
+                    if aspect in chunk_obj:
+                        chunk_text = text_candidate
+                        break
+                if not chunk_text:
+                    chunk_text = aspect.text
 
-        # 5️⃣ Build AspectSentiment objects
-        for aspect_text, scores in aspect_scores.items():
-            avg_score = sum(scores) / len(scores)
+                if chunk_text not in aspect_scores:
+                    aspect_scores[chunk_text] = []
+                aspect_scores[chunk_text].append(val)
+
+        # Assign sentiments (default neutral if no sentiment found)
+        for aspect_text, chunk in aspect_candidates.items():
+            scores = aspect_scores.get(aspect_text, [])
+            if scores:
+                avg_score = sum(scores) / len(scores)
+            else:
+                avg_score = 0.0  # neutral by default
+
             if avg_score > 0.05:
                 sentiment = "positive"
             elif avg_score < -0.05:
@@ -75,12 +118,16 @@ class LexiconABSA(ABSAAnalyzer):
                 sentiment = "neutral"
 
             confidence = min(1.0, abs(avg_score))
+            start = chunk.start_char
+            end = chunk.end_char
+
             results.append(
                 AspectSentiment(
                     aspect=aspect_text,
                     sentiment=sentiment,
                     confidence=confidence,
-                    text_span=(doc.text.find(aspect_text), doc.text.find(aspect_text) + len(aspect_text))
+                    text_span=(start, end),
                 )
             )
+
         return results

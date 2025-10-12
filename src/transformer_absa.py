@@ -9,6 +9,7 @@ from typing import List, Optional
 import numpy as np
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import torch
+import spacy
 from src.base import ABSAAnalyzer, AspectSentiment
 
 LABEL_MAP = {0: "negative", 1: "neutral", 2: "positive"}  # depends on the model; confirm with model card
@@ -63,7 +64,7 @@ class TransformerABSA(ABSAAnalyzer):
             # In production, prefer to obtain aspects from lexicon or spaCy pipeline.
             # Here we do a naive approach: split on punctuation and take short tokens - placeholder.
             candidate_aspects = self._naive_aspect_extraction(text)
-
+            print(candidate_aspects)
         for aspect in candidate_aspects:
             label, conf = self._predict_one(text, aspect)
             results.append(
@@ -78,34 +79,24 @@ class TransformerABSA(ABSAAnalyzer):
         return results
 
     def _naive_aspect_extraction(self, text: str) -> List[str]:
-        # Placeholder: real pipeline should use spaCy dependency rules.
-        tokens = [t.strip() for t in text.replace(",", " ").split() if len(t) > 2]
-        # return top-N frequent nouns/words (very naive)
-        return tokens[:5]
+        nlp = spacy.load("en_core_web_sm")
+        doc = nlp(text)
 
+        aspects = []
+        for chunk in doc.noun_chunks:
+            # Clean up chunk text
+            candidate = chunk.root.text.strip().lower()
 
-import json
+            # Filter out stopwords, pronouns, and short tokens
+            if (
+                    candidate not in nlp.Defaults.stop_words
+                    and len(candidate) > 2
+                    and chunk.root.pos_ in {"NOUN", "PROPN"}
+            ):
+                aspects.append(candidate)
 
-cls = TransformerABSA
-analyzer = cls("yangheng/deberta-v3-base-absa-v1.1")
-text = "The pizza was delicious but the service was terrible."
-candidate_aspects = ["pizza", "service"]
-results = analyzer.analyze(text, candidate_aspects)
-print(text)
-for r in results:
-    print(r)
+        # Deduplicate while preserving order
+        seen = set()
+        filtered = [a for a in aspects if not (a in seen or seen.add(a))]
+        return filtered[:10]
 
-# Load JSON file
-with open("../data/test_samples.json", "r") as f:
-    samples = json.load(f)
-
-# Initialize model
-analyzer = TransformerABSA(model_name="yangheng/deberta-v3-base-absa-v1.1")
-
-# Loop over each text
-for i, sample in enumerate(samples, start=1):
-    text = sample["text"]
-    print(f"\nSample {i}: {text}\n")
-    results = analyzer.analyze(text)
-    for r in results:
-        print(r)

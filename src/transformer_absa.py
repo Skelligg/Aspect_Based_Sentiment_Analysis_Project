@@ -1,10 +1,11 @@
 # ---------------------------------------
-# TRANSFORMER ABSA - implementation 2
+# Implementation 2: Pre-trained ABSA Model
 # ---------------------------------------
 #  recommended model:
 # yangheng/deberta-v3-base-absa-v1.1
 # ---------------------------------------
-
+# pip install -U spacy
+# python -m spacy download en_core_web_sm
 from typing import List, Optional
 import numpy as np
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -14,7 +15,7 @@ from src.base import ABSAAnalyzer, AspectSentiment
 
 LABEL_MAP = {0: "negative", 1: "neutral", 2: "positive"}  # depends on the model; confirm with model card
 
-class TransformerABSA(ABSAAnalyzer):
+class ML_ABSA(ABSAAnalyzer):
     def __init__(self, model_name: str = "yangheng/deberta-v3-base-absa-v1.1", device: Optional[int] = None):
         self.tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=False)
         self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
@@ -22,7 +23,8 @@ class TransformerABSA(ABSAAnalyzer):
         self.model.to(self.device)
         self.model.eval()
 
-    def _predict_one(self, text: str, aspect: str):
+    def _predict_one(self
+                     , text: str, aspect: str):
         """
         Run the model for one (text, aspect) pair. Returns (label, confidence).
         Input formatting might vary per model; this one uses "[text] [SEP] [aspect]".
@@ -60,9 +62,6 @@ class TransformerABSA(ABSAAnalyzer):
         results = []
 
         if not candidate_aspects:
-            # simple fallback: extract nouns via tokenizer heuristics or a small rule.
-            # In production, prefer to obtain aspects from lexicon or spaCy pipeline.
-            # Here we do a naive approach: split on punctuation and take short tokens - placeholder.
             candidate_aspects = self._naive_aspect_extraction(text)
             print(candidate_aspects)
         for aspect in candidate_aspects:
@@ -98,5 +97,5 @@ class TransformerABSA(ABSAAnalyzer):
         # Deduplicate while preserving order
         seen = set()
         filtered = [a for a in aspects if not (a in seen or seen.add(a))]
-        return filtered[:10]
+        return filtered
 

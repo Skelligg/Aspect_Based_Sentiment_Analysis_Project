@@ -1,7 +1,7 @@
 import spacy
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from nltk.corpus import stopwords
-from typing import List
+from typing import List, Optional
 from src.base import ABSAAnalyzer, AspectSentiment
 from src.utils import expand_contractions
 
@@ -11,11 +11,12 @@ class LexiconABSA(ABSAAnalyzer):
         self.sid = SentimentIntensityAnalyzer()
         # Load NLTK stopwords once
         import nltk
+        nltk.download('vader_lexicon', quiet=True)
         nltk.download('stopwords', quiet=True)
         self.stopwords = set(stopwords.words("english"))
         self.articles = {"the", "a", "an"}
 
-    def analyze(self, text: str) -> List[AspectSentiment]:
+    def analyze(self, text: str, candidate_aspects: Optional[List[str]] = None) -> List[AspectSentiment]:
         text = expand_contractions(text)
         doc = self.nlp(text)
         results: List[AspectSentiment] = []

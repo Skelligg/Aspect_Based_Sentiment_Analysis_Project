@@ -1,11 +1,7 @@
 # ---------------------------------------
-# Implementation 2: Pre-trained ABSA Model
+# Fast Implementation 2: Pre-trained ABSA Model (Optimized)
 # ---------------------------------------
-#  recommended model:
-# yangheng/deberta-v3-base-absa-v1.1
-# ---------------------------------------
-# pip install -U spacy
-# python -m spacy download en_core_web_sm
+
 from typing import List, Optional
 import numpy as np
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
@@ -13,88 +9,95 @@ import torch
 import spacy
 from src.base import ABSAAnalyzer, AspectSentiment
 
-LABEL_MAP = {0: "negative", 1: "neutral", 2: "positive"}  # depends on the model; confirm with model card
+LABEL_MAP = {0: "negative", 1: "neutral", 2: "positive"}
+
 
 class ML_ABSA(ABSAAnalyzer):
     def __init__(self, model_name: str = "yangheng/deberta-v3-base-absa-v1.1", device: Optional[int] = None):
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=False)
+        # Load tokenizer/model once
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
         self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu") if device is None else torch.device(f"cuda:{device}" if device >= 0 else "cpu")
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu") if device is None else torch.device(
+            f"cuda:{device}" if device >= 0 else "cpu"
+        )
         self.model.to(self.device)
         self.model.eval()
 
-    def _predict_one(self
-                     , text: str, aspect: str):
-        """
-        Run the model for one (text, aspect) pair. Returns (label, confidence).
-        Input formatting might vary per model; this one uses "[text] [SEP] [aspect]".
-        """
-        # Two common formats: f"{text} [SEP] {aspect}" or f"{aspect} [SEP] {text}".
-        input_str = f"{text} [SEP] {aspect}"
+        # Load SpaCy pipeline once.
+        # Keep parser enabled so noun_chunks works. Disable ner to save a bit.
+        try:
+            self.nlp = spacy.load("en_core_web_sm", disable=["ner"])
+        except Exception as e:
+            # If model not installed or load fails, raise a clear error
+            raise RuntimeError("Failed to load spaCy model 'en_core_web_sm'. "
+                               "Run: python -m spacy download en_core_web_sm") from e
 
-        encoding = self.tokenizer(
-            input_str,
-            truncation=True,
-            padding=True,
-            return_tensors="pt",
-            max_length=256
-        )
-        # Move tensors to device
-        input_ids = encoding["input_ids"].to(self.device)
-        attention_mask = encoding["attention_mask"].to(self.device)
-
-        with torch.no_grad():
-            outputs = self.model(input_ids=input_ids, attention_mask=attention_mask)
-            logits = outputs.logits.squeeze(0).cpu().numpy()
-
-        # softmax for probabilities
-        probs = np.exp(logits - np.max(logits)) / np.sum(np.exp(logits - np.max(logits)))
-        pred_idx = int(np.argmax(probs))
-        label = LABEL_MAP.get(pred_idx, str(pred_idx))
-        confidence = float(probs[pred_idx])
-        return label, confidence
+        # precompute whether dependency parser is available
+        self._has_parser = True
+        try:
+            self._has_parser = self.nlp.has_annotation("DEP")
+        except Exception:
+            self._has_parser = False
 
     def analyze(self, text: str, candidate_aspects: Optional[List[str]] = None) -> List[AspectSentiment]:
-        """
-        If candidate_aspects is provided, loop over them and predict sentiment per-aspect.
-        If not provided, this implementation will attempt a naive auto-extraction (noun chunks).
-        """
-        results = []
-
         if not candidate_aspects:
             candidate_aspects = self._naive_aspect_extraction(text)
-        for aspect in candidate_aspects:
-            label, conf = self._predict_one(text, aspect)
-            results.append(
-                AspectSentiment(
-                    aspect=aspect,
-                    sentiment=label,
-                    confidence=conf,
-                    text_span=None  # if you want span, integrate spaCy to find location
-                )
-            )
+        return self._predict_batch(text, candidate_aspects)
 
+    def _predict_batch(self, text: str, aspects: List[str]):
+        if not aspects:
+            return []
+
+        pairs = [f"{text} [SEP] {a}" for a in aspects]
+        enc = self.tokenizer(
+            pairs,
+            padding=True,
+            truncation=True,
+            return_tensors="pt",
+            max_length=256
+        ).to(self.device)
+
+        with torch.no_grad():
+            outputs = self.model(**enc)
+            logits = outputs.logits.cpu().numpy()
+
+        probs = np.exp(logits - np.max(logits, axis=1, keepdims=True))
+        probs /= probs.sum(axis=1, keepdims=True)
+
+        pred_idxs = probs.argmax(axis=1)
+        results = []
+        for i, aspect in enumerate(aspects):
+            label = LABEL_MAP.get(int(pred_idxs[i]), str(pred_idxs[i]))
+            confidence = float(probs[i, pred_idxs[i]])
+            results.append(AspectSentiment(aspect=aspect, sentiment=label, confidence=confidence))
         return results
 
+
     def _naive_aspect_extraction(self, text: str) -> List[str]:
-        nlp = spacy.load("en_core_web_sm")
-        doc = nlp(text)
+        """
+        Prefer noun_chunks when parser is available. Fallback to token POS-based extraction if not.
+        Deduplicate and return up to 10 candidates.
+        """
+        doc = self.nlp(text)
 
         aspects = []
-        for chunk in doc.noun_chunks:
-            # Clean up chunk text
-            candidate = chunk.root.text.strip().lower()
+        if self._has_parser:
+            # safe noun_chunks usage
+            for chunk in doc.noun_chunks:
+                cand = chunk.root.text.strip().lower()
+                if len(cand) > 2 and chunk.root.pos_ in {"NOUN", "PROPN"} and cand not in self.nlp.Defaults.stop_words:
+                    aspects.append(cand)
+        else:
+            # Fallback: use tokens with NOUN/PROPN tags
+            for token in doc:
+                if token.is_alpha and token.pos_ in {"NOUN", "PROPN"} and len(token.text) > 2 and not token.is_stop:
+                    aspects.append(token.text.lower())
 
-            # Filter out stopwords, pronouns, and short tokens
-            if (
-                    candidate not in nlp.Defaults.stop_words
-                    and len(candidate) > 2
-                    and chunk.root.pos_ in {"NOUN", "PROPN"}
-            ):
-                aspects.append(candidate)
-
-        # Deduplicate while preserving order
+        # dedupe preserving order
         seen = set()
-        filtered = [a for a in aspects if not (a in seen or seen.add(a))]
-        return filtered
-
+        filtered = []
+        for a in aspects:
+            if a not in seen:
+                seen.add(a)
+                filtered.append(a)
+        return filtered[:10]

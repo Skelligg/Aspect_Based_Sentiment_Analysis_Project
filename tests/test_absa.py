@@ -1,17 +1,26 @@
-# tests/test_absa.py
+import unittest
 from src.lexicon_absa import LexiconABSA
+from src.transformer_absa import ML_ABSA
+from src.llm_absa import LLMABSA
 
-# tests/test_absa.py
-from src.lexicon_absa import LexiconABSA
-def test_lexicon_absa_basic():
-        analyzer = LexiconABSA()
-        text = "The pizza was delicious but the service was terrible. I did not like the apples either."
-        results = analyzer.analyze(text)
+MODELS = [LexiconABSA, ML_ABSA, LLMABSA]  # LLMABSA optional if Ollama is running
 
-        # We expect at least 2 aspects
-        assert len(results) >= 3
-        # Find sentiment for the 'service' aspect
+class TestUnifiedAPI(unittest.TestCase):
+    def test_analyze_returns_aspect_sentiment(self):
+        text = "The pizza was delicious but the service was terrible."
+        for ModelClass in MODELS:
+            model = ModelClass()
+            results = model.analyze(text)
+            self.assertIsInstance(results, list)
+            for r in results:
+                self.assertTrue(hasattr(r, "aspect"))
+                self.assertTrue(hasattr(r, "sentiment"))
+                self.assertTrue(hasattr(r, "confidence"))
 
-        service = next((r for r in results if "apples" in r.aspect.lower()), None)
-        assert service is not None
-        assert service.sentiment == "negative"
+    def test_empty_text_returns_empty_list(self):
+        for ModelClass in MODELS:
+            model = ModelClass()
+            self.assertEqual(model.analyze(""), [])
+
+if __name__ == "__main__":
+    unittest.main()

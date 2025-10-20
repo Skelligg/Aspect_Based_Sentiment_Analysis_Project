@@ -9,6 +9,7 @@ from src.utils import expand_contractions, is_negated, custom_lexicon
 
 class LexiconABSA(ABSAAnalyzer):
     def __init__(self):
+        nltk.download('vader_lexicon', quiet=True)
         self.nlp = spacy.load("en_core_web_sm")
         self.sid = SentimentIntensityAnalyzer()
         self.sid.lexicon.update(custom_lexicon)

@@ -24,14 +24,9 @@ class AspectSentiment:
 
 class ABSAAnalyzer:
     """Base class/interface for all ABSA implementations"""
-    def analyze(self, text: str) -> List[AspectSentiment]:
-        """
-        Analyze text and extract aspect-sentiment pairs
-        Args:
-            text: Input text to analyze
-        Returns:
-            List of AspectSentiment objects
-        """
-        raise NotImplementedError
+
+    def analyze(self, text: str, candidate_aspects: Optional[List[str]] = None) -> List[AspectSentiment]:
+        raise NotImplementedError("All ABSA implementations must implement analyze()")
+
 
 

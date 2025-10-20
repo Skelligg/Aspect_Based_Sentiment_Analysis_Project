@@ -1,6 +1,7 @@
 import spacy
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from nltk.corpus import stopwords
+from typing import List, Optional
 import nltk
 from typing import List
 from src.base import ABSAAnalyzer, AspectSentiment
@@ -16,7 +17,7 @@ class LexiconABSA(ABSAAnalyzer):
         self.stopwords = set(stopwords.words("english"))
         self.articles = {"the", "a", "an"}
 
-    def analyze(self, text: str) -> List[AspectSentiment]:
+    def analyze(self, text: str, candidate_aspects: Optional[List[str]] = None) -> List[AspectSentiment]:
         text = expand_contractions(text)
         doc = self.nlp(text)
         results: List[AspectSentiment] = []
@@ -25,8 +26,7 @@ class LexiconABSA(ABSAAnalyzer):
         # Collect all noun chunks and named entities as potential aspect candidates
         aspect_candidates = {}
 
-
-        # Add noun chunks - done for the annotated data
+        # Add noun chunks
         for chunk in doc.noun_chunks:
             # Remove stopwords/articles
             chunk_tokens = [t for t in chunk if t.text.lower() not in self.stopwords | self.articles]

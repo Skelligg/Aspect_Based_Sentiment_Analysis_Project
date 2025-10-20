@@ -1,9 +1,11 @@
+# ---------------------------------------
+# Implementation 1: Lexicon-Based Approach with spaCy
+# ---------------------------------------
 import spacy
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from nltk.corpus import stopwords
 from typing import List, Optional
 import nltk
-from typing import List
 from src.base import ABSAAnalyzer, AspectSentiment
 from src.utils import expand_contractions, is_negated, custom_lexicon
 
@@ -13,7 +15,6 @@ class LexiconABSA(ABSAAnalyzer):
         self.nlp = spacy.load("en_core_web_sm")
         self.sid = SentimentIntensityAnalyzer()
         self.sid.lexicon.update(custom_lexicon)
-        # Load NLTK stopwords once
         nltk.download('stopwords', quiet=True)
         self.stopwords = set(stopwords.words("english"))
         self.articles = {"the", "a", "an"}

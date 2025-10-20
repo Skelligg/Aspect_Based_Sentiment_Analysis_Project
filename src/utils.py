@@ -44,5 +44,6 @@ custom_lexicon = {
     "grainy": -1.2,
     "rebooting": -1.5,
     "drivers": -1.8,
-    "lag": -2.0
+    "lag": -2.0,
+    "expensive": -2.0
 }

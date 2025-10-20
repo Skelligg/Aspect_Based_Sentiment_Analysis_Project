@@ -1,5 +1,5 @@
 # ---------------------------------------
-# Fast Implementation 2: Pre-trained ABSA Model (Optimized)
+# Implementation 2: Pre-trained ABSA Model (Optimized)
 # ---------------------------------------
 
 from typing import List, Optional

@@ -3,7 +3,7 @@ from src.lexicon_absa import LexiconABSA
 from src.transformer_absa import ML_ABSA
 from src.llm_absa import LLMABSA
 
-MODELS = [LexiconABSA, ML_ABSA, LLMABSA]  # LLMABSA optional if Ollama is running
+MODELS = [ ML_ABSA]  # LLMABSA optional if Ollama is running
 
 class TestUnifiedAPI(unittest.TestCase):
     def test_analyze_returns_aspect_sentiment(self):

@@ -1,162 +1,226 @@
-# Aspect-Based Sentiment Analysis Project
+# **Aspect-Based Sentiment Analysis (ABSA) Project**
 
-**Course:** Applied Computer Science – Data & AI 6  
-**Team Size:** 2 students  
-**Deadline:** 2025-10-28 23:59h  
+### By Michael Lukyanov and Anna Mestres
 
 ---
 
-## Project Overview
-In this project, you will develop a comprehensive **Aspect-Based Sentiment Analysis (ABSA)** system that can identify aspects (features, attributes) mentioned in text and determine the sentiment expressed toward each aspect. You will implement **three different approaches** and expose them through a **unified API**.
+## **Project Overview**
+
+This project implements **Aspect-Based Sentiment Analysis (ABSA)**, which extracts **aspects (features)** mentioned in text and assigns a **sentiment** (positive, neutral, negative) with a confidence score.
+
+The project includes **three implementations**:
+
+1. **LexiconABSA** – Rule-based using **NLTK VADER** and **spaCy**.
+2. **ML_ABSA** – Transformer-based, using a **pretrained DeBERTa model**.
+3. **LLMABSA** – Large Language Model-based, using **Ollama local LLM**.
+
+All implementations conform to a **unified API** for easy switching and testing.
 
 ---
 
-## What is Aspect-Based Sentiment Analysis?
-Unlike traditional sentiment analysis that determines overall sentiment, ABSA identifies specific aspects mentioned in text and the sentiment toward each.
+## **Setup Instructions**
 
-**Example:**
-- Input:  
-  `"The pizza was delicious but the service was terrible."`
-- Output:  
-  - Aspect: `pizza` → Sentiment: **POSITIVE**  
-  - Aspect: `service` → Sentiment: **NEGATIVE**
+### **Step 0: Create a Python environment**
 
----
+1. Install Python 3.12+ (if not installed).
+2. Create a virtual environment:
 
-## Learning Objectives
-By completing this project, you will:
-- Understand different approaches to sentiment analysis (rule-based, ML-based, and LLM-based)  
-- Gain hands-on experience with NLP libraries and frameworks  
-- Learn to work with pre-trained transformer models  
-- Explore local LLM deployment and prompting strategies  
-- Design and implement a unified API interface  
-- Compare and evaluate different AI/ML approaches  
+```bash
+python3.12 -m venv absa_env
+```
 
----
+3. Activate the environment:
 
-## Project Requirements
+*Linux/macOS:*
 
-### Implementation 1: Lexicon-Based Approach with spaCy
-Implement a rule-based NLP solution using:
-- **spaCy** for text processing (tokenization, POS tagging, dependency parsing)  
-- A **sentiment lexicon** (e.g., VADER, SentiWordNet, or AFINN)  
+```bash
+source absa_env/bin/activate
+```
 
-**Approach Options:**
-1. Aspect → Opinion: Identify aspects first, then find related opinion words  
-2. Opinion → Aspect: Identify sentiment words first, then map them to aspects  
+*Windows:*
 
-**Required Components:**
-- Preprocessing pipeline with spaCy  
-- Aspect extraction via linguistic rules  
-- Opinion word identification with lexicon  
-- Sentiment aggregation per aspect  
-- Handling of negations/modifiers  
+```bash
+absa_env\Scripts\activate
+```
+
+4. Upgrade pip:
+
+```bash
+pip install --upgrade pip
+```
 
 ---
 
-### Implementation 2: Pre-trained ABSA Model
-Use a transformer-based ABSA model from Hugging Face.  
+### **Step 1: Install dependencies**
 
-**Recommended Model:**  
-- `yangheng/deberta-v3-base-absa-v1.1` (or similar)  
+Install packages from `requirements.txt`:
 
-**Required Components:**
-- Model loading & initialization  
-- Input preprocessing in expected format  
-- Post-processing predictions  
-- Proper handling of aspect-sentiment pairs  
+```bash
+pip install -r requirements.txt
+```
 
----
+**Notes on packages:**
 
-### Implementation 3: Local LLM with Ollama
-Implement ABSA using a locally running LLM via **Ollama**.  
-
-**Requirements:**
-- Run a local LLM (e.g., Llama 3, Mistral)  
-- Effective prompts for aspect extraction & sentiment classification  
-- Structured output parsing (e.g., JSON format)  
-- Error handling and retry logic  
-
-**Considerations:**
-- Prompt engineering is critical  
-- Few-shot prompting is encouraged  
-- Balance performance vs. model size  
+* **spacy** – NLP parsing (noun chunks, POS tags)
+* **nltk** – LexiconABSA sentiment analysis (VADER + stopwords)
+* **numpy, torch, transformers** – Required for ML_ABSA
+* **ollama** – LLMABSA local inference
+* **tqdm, pandas, matplotlib, seaborn** – Utilities and visualization
+* **pytest** – Unit testing
 
 ---
 
-## Unified API Design
-All implementations must follow a **single, unified API** for easy comparison.
+### **Step 2: Download NLP resources**
+
+1. **NLTK resources**:
+
+```bash
+python -m nltk.downloader vader_lexicon stopwords
+```
+
+2. **spaCy model**:
+
+```bash
+python -m spacy download en_core_web_sm
+```
+
+---
+
+### **Step 3: Set up Ollama (for LLMABSA)**
+
+1. Install Ollama app locally: [https://ollama.com/download](https://ollama.com/download)
+2. Pull your model:
+
+```bash
+ollama pull llama3.1
+```
+
+3. Start the server:
+
+```bash
+ollama serve
+```
+
+> Without this, `LLMABSA` will hang.
+
+4. Optional: Install `json5` for robust JSON parsing:
+
+```bash
+pip install json5
+```
+
+---
+
+## **API Documentation**
+
+All three implementations use a **unified interface** via the `ABSAAnalyzer` base class.
 
 ```python
-class ABSAAnalyzer:
-    """Base class/interface for all ABSA implementations"""
-    def analyze(self, text: str) -> List[AspectSentiment]:
-        """
-        Analyze text and extract aspect-sentiment pairs
-        Args:
-            text: Input text to analyze
-        Returns:
-            List of AspectSentiment objects
-        """
-        raise NotImplementedError
+from src.base import ABSAAnalyzer, AspectSentiment
+```
 
+### **Unified Method**
 
+```python
+analyze(text: str, candidate_aspects: Optional[List[str]] = None) -> List[AspectSentiment]
+```
+
+* **text**: Input text to analyze.
+* **candidate_aspects** *(optional)*: List of aspects to evaluate (LLM and ML models can use this).
+* **Returns**: List of `AspectSentiment` objects:
+
+```python
+@dataclass
 class AspectSentiment:
-    """Data class for aspect-sentiment pairs"""
-    aspect: str        # Aspect/feature mentioned
-    sentiment: str     # Sentiment: 'positive', 'negative', 'neutral'
-    confidence: float  # Confidence score (0.0 to 1.0)
-    text_span: tuple   # Optional: (start, end) position
+    aspect: str
+    sentiment: str        # 'positive', 'neutral', 'negative'
+    confidence: float    # 0.0-1.0
+    text_span: Optional[Tuple[int,int]] = None
 ```
-
-## Concrete Implementations:
-
-* LexiconABSA(ABSAAnalyzer)
-* ML_ABSA(ABSAAnalyzer)
-* LLMABSA(ABSAAnalyzer)
-
-## Technical Requirements
-
-* Python 3.8+
-* spaCy (en_core_web_sm or larger)
-* transformers + torch
-* ollama-python
-* Sentiment lexicon library (e.g., vaderSentiment, nltk)
-* Additional: pandas, numpy, etc.
 
 ---
 
-## Resources
+### **Usage Examples**
 
-* [spaCy Documentation](https://spacy.io)
-* [Hugging Face Transformers](https://huggingface.co/docs/transformers)
-* [Ollama Documentation](https://ollama.ai)
-* [VADER Sentiment](https://github.com/cjhutto/vaderSentiment)
-* [SemEval ABSA](https://alt.qcri.org/semeval2016/task5/)
+#### **LexiconABSA (rule-based)**
+
+```python
+from src.lexicon_absa import LexiconABSA
+
+model = LexiconABSA()
+results = model.analyze("The pizza was delicious but the service was terrible.")
+for r in results:
+    print(r)
+```
+Result:
+- Aspect: pizza,   Sentiment: positive,   Confidence: 0.57
+- Aspect: service,   Sentiment: negative,   Confidence: 0.48
+#### **ML_ABSA (transformer-based)**
+
+```python
+from src.transformer_absa import ML_ABSA
+
+model = ML_ABSA(device=-1)  # CPU only
+results = model.analyze("The pizza was delicious but the service was terrible.")
+for r in results:
+    print(r)
+```
+Result:
+- Aspect: pizza,   Sentiment: positive,   Confidence: 1.00
+- Aspect: service,   Sentiment: negative,   Confidence: 0.99
+
+#### **LLMABSA (LLM-based)**
+
+```python
+from src.llm_absa import LLMABSA
+
+model = LLMABSA()
+results = model.analyze("The pizza was delicious but the service was terrible.")
+for r in results:
+    print(r)
+```
+Result:
+- Aspect: pizza,   Sentiment: positive,   Confidence: 0.80
+- Aspect: service,   Sentiment: negative,   Confidence: 0.90
 
 ---
-```
-project/
-├── README.md
-├── requirements.txt
-├── doc/
-│ └── report.pdf            # Unit tests
-├── notebooks/
-│ ├── exploration.ipynb     # Data exploration
-│ └── comparison.ipynb      # Model comparison
-├── data/
-│ ├── test_samples.json
-│ └── evaluation_data.json (optional)
-├── src/
-│ ├── __init__.py
-│ ├── base.py               # Base classes and interfaces
-│ ├── lexicon_absa.py       # Implementation 1
-│ ├── transformer_absa.py   # Implementation 2
-│ ├── llm_absa.py           # Implementation 3
-│ └── utils.py              # Helper functions
-└── tests/
-└── test_absa.py            # Unit tests
+
+## **Unit Testing**
+
+1. Install `pytest` if not already installed:
+
+```bash
+pip install pytest
 ```
 
-# Notes for implementation 1
+2. Run tests:
 
+```bash
+python -m pytest -q tests/test_absa.py
+```
+
+All tests should pass. If `LexiconABSA` fails, verify Step 2 (VADER lexicon downloaded).
+
+---
+
+## **Design Decisions and Rationale**
+
+1. **Unified API** – All models implement `ABSAAnalyzer` with the `analyze()` method.
+2. **Separation of concerns** – Models are independent, allowing easy replacement.
+3. **Fallback strategies** –
+
+   * `LexiconABSA`: Rule-based extraction + negation handling
+   * `ML_ABSA`: Uses noun_chunks + fallback token extraction
+   * `LLMABSA`: Robust JSON parsing, retries, optional candidate aspects
+4. **Error handling** – All models gracefully handle empty text or parsing failures.
+5. **Extensibility** – Adding new models requires only implementing `ABSAAnalyzer`.
+
+---
+
+## **Optional GPU Support (ML_ABSA)**
+
+```python
+from src.transformer_absa import ML_ABSA
+
+ml_model = ML_ABSA(device=0)  # GPU 0
+```

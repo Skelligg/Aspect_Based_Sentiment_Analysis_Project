@@ -63,7 +63,6 @@ class ML_ABSA(ABSAAnalyzer):
 
         if not candidate_aspects:
             candidate_aspects = self._naive_aspect_extraction(text)
-            print(candidate_aspects)
         for aspect in candidate_aspects:
             label, conf = self._predict_one(text, aspect)
             results.append(

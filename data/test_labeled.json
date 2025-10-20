@@ -1,0 +1,38 @@
+[
+  {
+    "text": "The pizza was delicious but the service was terrible.",
+    "aspects": [
+      {"aspect": "pizza", "sentiment": "positive"},
+      {"aspect": "service", "sentiment": "negative"}
+    ]
+  },
+  {
+    "text": "The camera quality is great but the battery drains fast.",
+    "aspects": [
+      {"aspect": "camera", "sentiment": "positive"},
+      {"aspect": "battery", "sentiment": "negative"}
+    ]
+  },
+  {
+    "text": "I ordered the falafel salad, and the falafel was dry and small. The rest of the salad was just a pile of dry lettuce, and the dressing was missing. The server never checked on us after dropping off the food. It was a disappointing experience, and I couldn't even finish my meal.",
+    "aspects": [
+      {"aspect": "falafel salad","sentiment": "negative" },
+      {"aspect": "lettuce","sentiment": "negative" },
+      {"aspect": "dressing","sentiment": "negative" },
+      {"aspect": "server","sentiment": "negative" },
+      {"aspect": "experience","sentiment": "negative" },
+      {"aspect": "meal","sentiment": "negative" }
+    ]
+  },
+  {
+    "text": "I recently purchased the new 'X' blender from this store. It's my first time buying from them, and the online shopping experience was smooth. The website was easy to navigate, and checkout was quick. The blender arrived well-packaged and works perfectly. It's much more powerful than my old one and is easy to clean. I'm very happy with the quality and will shop here again.",
+   "aspects": [
+        {"aspect": "online shopping","sentiment": "positive" },
+        {"aspect": "website","sentiment": "positive" },
+        {"aspect": "checkout","sentiment": "positive" },
+        {"aspect": "blender","sentiment": "positive" },
+        {"aspect": "quality","sentiment": "positive" },
+        {"aspect": "store","sentiment": "positive" }
+      ]
+  }
+]

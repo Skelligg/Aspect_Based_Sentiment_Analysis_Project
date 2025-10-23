@@ -2,9 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from contextlib import asynccontextmanager
 from typing import List, Optional, Literal
-from src.lexicon_absa import LexiconABSA
-from src.transformer_absa import ML_ABSA
-from src.llm_absa import LLMABSA
+from src import LexiconABSA, ML_ABSA, LLMABSA
 
 registry = None
 
@@ -201,7 +199,7 @@ async def analyze_sentiment(request: AnalyzeRequest):
 
         return AnalyzeResponse(
             text=request.text,
-            model_used=request.model,
+            modelName=request.model,
             results=response_results
         )
 

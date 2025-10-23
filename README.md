@@ -113,7 +113,83 @@ pip install json5
 
 ## **API Documentation**
 
-All three implementations use a **unified interface** via the `ABSAAnalyzer` base class.
+The API allows users to submit text and receive sentiment analysis for specific aspects mentioned in that text. It supports:
+* Single-text analysis (/analyze)
+* Batch analysis (/batch-analyze)
+* Model introspection (/models)
+* Health checks (/health, /)
+```bash
+python -m src.api
+```
+http://127.0.0.1:8000/docs#/
+
+4. Endpoints  
+
+/ (GET)  
+    
+    Returns API status, available models, and endpoint list.
+
+/health (GET) 
+
+    Confirms models are loaded and API is healthy.
+
+/models (GET) 
+
+    Lists all available models with descriptions.
+
+/analyze (POST)
+
+    Accepts a single text input.
+    Runs ABSA using the selected model.
+    Returns structured sentiment results.
+
+/batch-analyze (POST)
+
+    Accepts multiple texts.
+    Returns sentiment results for each text.
+
+## Usage Example API
+Request:
+```JSON
+{
+  "model": "transformer",
+  "text": "The laptop's display is stunning but the keyboard feels mushy."
+}
+```
+![img.png](doc/img/img.png)
+
+Response:
+```JSON
+{
+  "text": "The laptop's display is stunning but the keyboard feels mushy.",
+  "modelName": "transformer",
+  "results": [
+    {
+      "aspect": "laptop",
+      "sentiment": "positive",
+      "confidence": 0.9822613000869751,
+      "text_span": null
+    },
+    {
+      "aspect": "display",
+      "sentiment": "positive",
+      "confidence": 0.9970734119415283,
+      "text_span": null
+    },
+    {
+      "aspect": "keyboard",
+      "sentiment": "negative",
+      "confidence": 0.996193528175354,
+      "text_span": null
+    }
+  ]
+}
+```
+![img_1.png](doc/img/img_1.png)
+
+---
+
+All three models are implementing a **unified interface** via the `ABSAAnalyzer` base class.
 
 ```python
 from src.base import ABSAAnalyzer, AspectSentiment
@@ -138,9 +214,7 @@ class AspectSentiment:
     text_span: Optional[Tuple[int,int]] = None
 ```
 
----
-
-### **Usage Examples**
+## **Usage Examples Code**
 
 #### **LexiconABSA (rule-based)**
 

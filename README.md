@@ -6,7 +6,7 @@
 
 ## **Project Overview**
 
-This project implements **Aspect-Based Sentiment Analysis (ABSA)**, which extracts **aspects (features)** mentioned in text and assigns a **sentiment** (positive, neutral, negative) with a confidence score.
+This project implements **Aspect-Based Sentiment Analysis (ABSA)**, which extracts **aspects** mentioned in text and assigns a **sentiment** (positive, neutral, negative) with a confidence score.
 
 The project includes **three implementations**:
 
@@ -22,7 +22,7 @@ All implementations conform to a **unified API** for easy switching and testing.
 
 ### **Step 0: Create a Python environment**
 
-1. Install Python 3.12+ (if not installed).
+1. Install Python 3.12 (if not installed).
 2. Create a virtual environment:
 
 ```bash

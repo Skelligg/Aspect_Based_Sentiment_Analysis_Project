@@ -25,3 +25,8 @@ ollama==0.3.3
 tqdm==4.66.5
 requests==2.32.3
 pytest==8.3.3
+
+# API
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+pydantic==2.9.2

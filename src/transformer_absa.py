@@ -100,4 +100,4 @@ class ML_ABSA(ABSAAnalyzer):
             if a not in seen:
                 seen.add(a)
                 filtered.append(a)
-        return filtered[:10]
+        return filtered

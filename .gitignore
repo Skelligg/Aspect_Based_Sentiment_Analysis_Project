@@ -94,7 +94,6 @@ Desktop.ini
 
 # Local datasets
 data/
-*.csv
 *.tsv
 *.json
 *.xlsx
